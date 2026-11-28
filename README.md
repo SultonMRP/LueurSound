@@ -2,7 +2,7 @@
 
 Sidecar for **Lueur**. Adds a **Play sound** checkbox on Lueur’s appearance page. It does not edit Lueur’s files.
 
-When Play sound is on, a chime plays as Lueur lights a nearby object (default WoW kit, same idea as NodeSight sparkle sound).
+When Play sound is on, a chime plays as Lueur lights a nearby object
 
 If `detection.ogg` is in this addon folder, that file plays instead. Leave it out of the zip — drop your own ogg in after install. See `sound_format.txt` for Forever’s format (Ogg Vorbis).
 
