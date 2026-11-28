@@ -2,6 +2,7 @@
      Play sound checkbox on LueurMenu. Kit = NodeSight sparkle (stock WoW). ]]
 
 local ADDON = ...
+local LUEUR = "Lueur"
 
 local CATS = { "ore", "herb", "quest", "chest", "bobber", "other" }
 
@@ -199,17 +200,51 @@ local function PlaySparkle()
 	PlayInternal()
 end
 
-local function LueurOn()
-	local db = _G.LueurDB
-	return type(db) == "table" and db.enabled == true
+-- OptionalDeps Lueur. Missing or disabled: idle, no errors.
+local function LueurExists()
+	if C_AddOns and C_AddOns.DoesAddOnExist then
+		local ok, v = pcall(C_AddOns.DoesAddOnExist, LUEUR)
+		if ok then
+			return v and true or false
+		end
+	end
+	local get = C_AddOns and C_AddOns.GetAddOnInfo or GetAddOnInfo
+	if type(get) ~= "function" then
+		return false
+	end
+	local pack = { pcall(get, LUEUR) }
+	if not pack[1] then
+		return false
+	end
+	for i = 2, #pack do
+		if pack[i] == "MISSING" then
+			return false
+		end
+	end
+	return type(pack[2]) == "string" and pack[2] ~= ""
 end
 
 local function LueurLoaded()
+	if not LueurExists() then
+		return false
+	end
 	if C_AddOns and C_AddOns.IsAddOnLoaded then
-		local ok, v = pcall(C_AddOns.IsAddOnLoaded, "Lueur")
+		local ok, v = pcall(C_AddOns.IsAddOnLoaded, LUEUR)
 		return ok and v and true or false
 	end
-	return IsAddOnLoaded and IsAddOnLoaded("Lueur") and true or false
+	if type(IsAddOnLoaded) == "function" then
+		local ok, v = pcall(IsAddOnLoaded, LUEUR)
+		return ok and v and true or false
+	end
+	return false
+end
+
+local function LueurOn()
+	if not LueurLoaded() then
+		return false
+	end
+	local db = _G.LueurDB
+	return type(db) == "table" and db.enabled == true
 end
 
 local function CatOn(cat)
@@ -224,7 +259,7 @@ local function CatOn(cat)
 end
 
 local function LueurCatOn(cat)
-	if not cat then
+	if not cat or not LueurLoaded() then
 		return false
 	end
 	local cdb = _G.LueurCharDB
@@ -476,7 +511,7 @@ local function Inject()
 end
 
 local function HookMenu()
-	if menuHooked then
+	if menuHooked or not LueurLoaded() then
 		return
 	end
 	local menu = _G.LueurMenu
@@ -484,7 +519,7 @@ local function HookMenu()
 		return
 	end
 	menuHooked = true
-	menu:HookScript("OnShow", Inject)
+	pcall(menu.HookScript, menu, "OnShow", Inject)
 	if menu.IsShown and menu:IsShown() then
 		Inject()
 	end
@@ -612,7 +647,11 @@ local function Fire()
 end
 
 local function Tick()
-	if not LueurLoaded() or not LueurOn() then
+	if not LueurLoaded() then
+		lastNode = nil
+		return
+	end
+	if not LueurOn() then
 		lastNode = nil
 		return
 	end
@@ -675,6 +714,9 @@ local function SoftTargetApplied()
 end
 
 local function SlashOn()
+	if not LueurLoaded() then
+		return
+	end
 	local fn = SlashCmdList and SlashCmdList.LUEUR
 	if type(fn) ~= "function" then
 		return
@@ -797,13 +839,19 @@ local function MinimapButton()
 end
 
 function HookLueurToggles()
+	if not LueurLoaded() then
+		return
+	end
 	local menu = _G.LueurMenu
 	if type(menu) == "table" and not enableHooked then
 		local box = FindEnable(menu)
 		if box and box.HookScript then
 			enableHooked = true
-			box:HookScript("OnClick", function(self)
-				if self:GetChecked() then
+			pcall(box.HookScript, box, "OnClick", function(self)
+				local ok, on = pcall(function()
+					return self:GetChecked()
+				end)
+				if ok and on then
 					AfterEnableClick()
 				end
 			end)
@@ -817,11 +865,41 @@ function HookLueurToggles()
 		return
 	end
 	mapHooked = true
-	btn:HookScript("OnClick", function(_, mouseButton)
+	pcall(btn.HookScript, btn, "OnClick", function(_, mouseButton)
 		if mouseButton == "RightButton" then
 			AfterEnableClick()
 		end
 	end)
+end
+
+local function StartWatch()
+	if watch or not LueurLoaded() then
+		return
+	end
+	watch = CreateFrame("Frame")
+	local acc = 0
+	watch:SetScript("OnUpdate", function(_, elapsed)
+		if not LueurLoaded() then
+			return
+		end
+		acc = acc + (elapsed or 0)
+		if acc < 0.1 then
+			return
+		end
+		acc = 0
+		Tick()
+	end)
+end
+
+local function StartLueurSide()
+	if not LueurLoaded() then
+		return
+	end
+	HookMenu()
+	HookLueurToggles()
+	WatchKeep()
+	Reassert(false)
+	StartWatch()
 end
 
 local boot = CreateFrame("Frame")
@@ -831,28 +909,15 @@ boot:SetScript("OnEvent", function(_, event, name)
 	if event == "ADDON_LOADED" then
 		if name == ADDON then
 			EnsureDB()
-		end
-		if name == "Lueur" or name == ADDON then
-			HookMenu()
+			if LueurLoaded() then
+				StartLueurSide()
+			end
+		elseif name == LUEUR then
+			StartLueurSide()
 		end
 	elseif event == "PLAYER_LOGIN" then
 		EnsureDB()
-		HookMenu()
 		ProbeCustomAtLogin()
-		WatchKeep()
-		Reassert(false)
-		HookLueurToggles()
-		if not watch then
-			watch = CreateFrame("Frame")
-			local acc = 0
-			watch:SetScript("OnUpdate", function(_, elapsed)
-				acc = acc + (elapsed or 0)
-				if acc < 0.1 then
-					return
-				end
-				acc = 0
-				Tick()
-			end)
-		end
+		StartLueurSide()
 	end
 end)
