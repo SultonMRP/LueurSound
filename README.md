@@ -10,4 +10,3 @@ If `detection.ogg` is in this addon folder, that file plays instead. Leave it ou
 
 Forever / Camelot (`Interface 16001`). Unzip `LueurSound` into `Interface\AddOns`. Full client restart the first time (new TOC).
 
-Repository: https://github.com/SultonMRP/LueurSound
