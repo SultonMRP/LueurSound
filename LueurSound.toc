@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: Lueur Sound
+## Notes: Adds a Play sound checkbox to Lueur's appearance page. Does not edit Lueur. Uses the same default WoW kit as NodeSight sparkle sound.
+## Author: Micheal
+## Version: 1.0.0
+## SavedVariablesPerCharacter: LueurSoundCharDB
+## OptionalDeps: Lueur
+## IconTexture: Interface/Icons/INV_Misc_Bell_01
+## Category: Utility
+## AllowLoadGameType: camelot, mainline
+## X-Compatible-With: forever
+
+LueurSound.lua

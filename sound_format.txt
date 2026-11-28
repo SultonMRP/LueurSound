@@ -1,0 +1,54 @@
+Lueur Sound — detection.ogg (Forever / Camelot, Interface 16001)
+================================================================
+
+Put the file here, next to LueurSound.toc:
+
+  Interface\AddOns\LueurSound\detection.ogg
+
+Do not list it in the TOC. Missing file = internal NodeSight kit (no chat).
+If the file is there but Forever will not play it, login prints:
+  detection.ogg invalid, check sound_format.txt for more information
+and detections use the internal kit.
+Drop the file in, then /reload. (Lua already listed; no client restart.)
+
+What Forever actually plays
+---------------------------
+Use Ogg Vorbis. User .ogg in the addon folder plays. .mp3 often does not
+(same as SLH merp: the mp3 was silent / unusable; media\merp.ogg works).
+
+Do not use: mp3, wav, m4a, aac, opus, flac.
+
+Working example (SLH merp.ogg, confirmed on Forever)
+----------------------------------------------------
+  Container : Ogg
+  Codec     : Vorbis
+  Rate      : 48000 Hz
+  Channels  : mono
+  Bitrate   : ~128 kb/s (Vorbis)
+  Encoder   : any normal Vorbis encoder (TwistedWave / ffmpeg libvorbis)
+
+44 100 Hz mono also fine. Stereo usually fine; keep it short (a ping, not a song).
+
+Online converter (no ffmpeg)
+----------------------------
+https://www.freeconvert.com/mp3-to-ogg
+
+FreeConvert MP3 → OGG. Use that if you already have an mp3 ping.
+Ask for Ogg Vorbis (not Opus). 48 kHz, mono, ~128 kb/s if the site lets you pick.
+Save as detection.ogg in this folder.
+
+ffmpeg
+------
+  ffmpeg -i input.wav -c:a libvorbis -q:a 4 -ar 48000 -ac 1 detection.ogg
+
+  -q:a 4  ≈ 128 kb/s. Range 3–5 is plenty for a chime.
+  -ac 1   mono. Drop it if you want stereo.
+
+How the addon plays it
+----------------------
+PlaySoundFile(..., "Dialog") then "Master" if Dialog is muted.
+Kit PlaySound / SFX is a different fader — that path is only the fallback
+when detection.ogg is not there.
+
+Game sound must be on. If Dialog volume is 0, you will not hear the ogg
+until Master fallback (or you raise Dialog).
