@@ -1,15 +1,16 @@
 Lueur Sound — detection.ogg (Forever / Camelot, Interface 16001)
 ================================================================
 
-Put the file here, next to LueurSound.toc:
+A stand-in detection.ogg ships next to LueurSound.toc. Replace it with your
+own ping (same name, same folder). Do not list it in the TOC.
 
   Interface\AddOns\LueurSound\detection.ogg
 
-Do not list it in the TOC. Missing file = internal NodeSight kit (no chat).
+/lueursound on + this file valid = swap Lueur's detection kit.
+Off, missing, or invalid = no swap (Lueur's kit).
 If the file is there but Forever will not play it, login prints:
   detection.ogg invalid, check sound_format.txt for more information
-and detections use the internal kit.
-Drop the file in, then /reload. (Lua already listed; no client restart.)
+Drop a new file in, then /reload. (Lua already listed; no client restart.)
 
 What Forever actually plays
 ---------------------------
